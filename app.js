@@ -63,7 +63,7 @@
     else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
   };
 
-  C.date = function (iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); };
+  C.date = function (iso) { var d = new Date(/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(iso) ? iso.replace(' ', 'T') + ':00Z' : iso); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); };
 
   // Header link: "Log in" vs "My account"
   document.addEventListener('DOMContentLoaded', function () {

@@ -30,7 +30,7 @@ Buyers and suppliers can create accounts, sign in with an emailed 6-digit code (
 - **Buyers** post requests, track their status, and ask for introductions to listed suppliers.
 - **You (admin)** approve profiles, update request and introduction status, and block accounts at `admin.html`. You get an email for every sign-up, request and introduction.
 
-Data lives in a private Google Sheet. Visitors never see the sheet; they only talk to the Apps Script in `backend/Code.gs`.
+Data lives in a private Google Sheet with just four tabs (Users, Profiles, Requests, Intros). Sign-in codes expire inside the script cache and sessions are signed tokens, so neither is stored in the sheet. Visitors never see the sheet; they only talk to the Apps Script in `backend/Code.gs`.
 
 ### Switching it on
 

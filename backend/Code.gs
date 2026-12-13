@@ -6,6 +6,7 @@
  * The sheet itself stays private: visitors only ever talk to this script.
  *
  * Sign-in is passwordless: people get a 6-digit code by email. No passwords are stored.
+ * Only four tabs are kept (Users, Profiles, Requests, Intros), with short IDs and dates.
  * The Google account that owns this script is the admin automatically.
  */
 
@@ -18,13 +19,13 @@ var CONFIG = {
 };
 
 var TABS = {
-  Users: ['id', 'email', 'role', 'name', 'company', 'country', 'phone', 'created', 'status'],
+  Users: ['id', 'email', 'role', 'name', 'company', 'country', 'phone', 'created', 'status', 'ver'],
   Profiles: ['userId', 'publicId', 'company', 'services', 'countries', 'description', 'certifications', 'website', 'status', 'updated'],
   Requests: ['id', 'userId', 'need', 'service', 'country', 'location', 'quantity', 'timeline', 'budget', 'standards', 'status', 'created'],
-  Intros: ['id', 'buyerId', 'supplierPublicId', 'requestId', 'message', 'status', 'created'],
-  Codes: ['email', 'codeHash', 'expires', 'attempts'],
-  Sessions: ['tokenHash', 'userId', 'expires']
+  Intros: ['id', 'buyerId', 'supplierPublicId', 'requestId', 'message', 'status', 'created']
 };
+// Kept small on purpose: sign-in codes live in the script cache (they expire on their own) and
+// sessions are signed tokens, so neither takes a row in the sheet.
 
 var SERVICES = ['water', 'treat', 'test', 'rural', 'parts', 'site'];
 var COUNTRIES = ['Chile', 'Peru', 'Guatemala', 'El Salvador', 'Paraguay', 'Guyana'];
@@ -81,7 +82,7 @@ var ACTIONS = {
         var company = text_(b.company, 120, true, 'your company');
         user = {
           id: id_('U'), email: email, role: isOwner_(email) ? 'admin' : role, name: name, company: company,
-          country: oneOf_(b.country, COUNTRIES.concat(['Other']), ''), phone: text_(b.phone, 40), created: now_(), status: 'active'
+          country: oneOf_(b.country, COUNTRIES.concat(['Other']), ''), phone: text_(b.phone, 40), created: now_(), status: 'active', ver: 1
         };
         append_('Users', user);
         notifyAdmin_('New ' + role + ' sign-up: ' + company, name + ' (' + email + ') created a ' + role + ' account for ' + company + '.');
@@ -89,8 +90,7 @@ var ACTIONS = {
       if (user.status === 'blocked') throw new UserError('This account is disabled. Contact us.');
 
       var code = String(Math.floor(100000 + secureRandom_() * 900000));
-      deleteRows_('Codes', 'email', email);
-      append_('Codes', { email: email, codeHash: hash_(email + ':' + code), expires: Date.now() + CONFIG.CODE_MINUTES * 60000, attempts: 0 });
+      cache.put('code:' + email, JSON.stringify({ h: hash_(email + ':' + code), a: 0 }), CONFIG.CODE_MINUTES * 60);
       cache.put(key, String(sent + 1), 3600);
 
       var link = CONFIG.SITE_URL + 'account.html?email=' + encodeURIComponent(email) + '&code=' + code;
@@ -108,25 +108,28 @@ var ACTIONS = {
   verifyCode: function (b) {
     var email = cleanEmail_(b.email);
     var code = String(b.code || '').replace(/\D/g, '');
+    var cache = CacheService.getScriptCache();
     return withLock_(function () {
-      var row = findRow_('Codes', 'email', email);
-      if (!row || Number(row.expires) < Date.now()) throw new UserError('That code has expired. Request a new one.');
-      if (Number(row.attempts) >= CONFIG.MAX_CODE_ATTEMPTS) throw new UserError('Too many wrong tries. Request a new code.');
-      if (hash_(email + ':' + code) !== row.codeHash) {
-        updateRow_('Codes', 'email', email, { attempts: Number(row.attempts) + 1 });
+      var raw = cache.get('code:' + email);
+      var row = raw ? JSON.parse(raw) : null;
+      if (!row) throw new UserError('That code has expired. Request a new one.');
+      if (row.a >= CONFIG.MAX_CODE_ATTEMPTS) throw new UserError('Too many wrong tries. Request a new code.');
+      if (hash_(email + ':' + code) !== row.h) {
+        row.a++;
+        cache.put('code:' + email, JSON.stringify(row), CONFIG.CODE_MINUTES * 60);
         throw new UserError('That code is not right. Check the email and try again.');
       }
-      deleteRows_('Codes', 'email', email);
+      cache.remove('code:' + email);
       var user = findRow_('Users', 'email', email);
       if (isOwner_(email) && user.role !== 'admin') { updateRow_('Users', 'id', user.id, { role: 'admin' }); user.role = 'admin'; }
-      var token = Utilities.getUuid() + Utilities.getUuid();
-      append_('Sessions', { tokenHash: hash_(token), userId: user.id, expires: Date.now() + CONFIG.SESSION_DAYS * 86400000 });
-      return { ok: true, token: token, user: publicUser_(user) };
+      return { ok: true, token: makeToken_(user), user: publicUser_(user) };
     });
   },
 
+  /** Signs the account out on every device by bumping its token version. */
   signOut: function (b) {
-    withLock_(function () { deleteRows_('Sessions', 'tokenHash', hash_(String(b.token || ''))); });
+    var user = auth_(b);
+    withLock_(function () { updateRow_('Users', 'id', user.id, { ver: (Number(user.ver) || 1) + 1 }); });
     return { ok: true };
   },
 
@@ -249,7 +252,8 @@ var ACTIONS = {
       if (!findRow_(map[0], map[1], String(b.id))) throw new UserError('Item not found.');
       updateRow_(map[0], map[1], String(b.id), { status: status });
       if (b.kind === 'user' && status === 'blocked') {
-        deleteRows_('Sessions', 'userId', String(b.id));
+        var u = findRow_('Users', 'id', String(b.id));
+        updateRow_('Users', 'id', String(b.id), { ver: (Number(u.ver) || 1) + 1 });
       }
       return { ok: true };
     });
@@ -258,14 +262,33 @@ var ACTIONS = {
 
 /* ---------- auth helpers ---------- */
 
+/* Session token = userId.version.expiry.signature  (signed with a secret only this script knows) */
+function makeToken_(user) {
+  var body = user.id + '.' + (Number(user.ver) || 1) + '.' + Math.floor(Date.now() / 1000 + CONFIG.SESSION_DAYS * 86400).toString(36);
+  return body + '.' + sign_(body);
+}
+
 function auth_(b) {
-  var token = String(b.token || '');
-  if (!token) throw new UserError('Please sign in.');
-  var s = findRow_('Sessions', 'tokenHash', hash_(token));
-  if (!s || Number(s.expires) < Date.now()) throw new UserError('Your session has ended. Please sign in again.');
-  var user = findRow_('Users', 'id', s.userId);
-  if (!user || user.status === 'blocked') throw new UserError('Please sign in.');
+  var parts = String(b.token || '').split('.');
+  if (parts.length !== 4) throw new UserError('Please sign in.');
+  var body = parts.slice(0, 3).join('.');
+  if (sign_(body) !== parts[3]) throw new UserError('Please sign in.');
+  if (parseInt(parts[2], 36) * 1000 < Date.now()) throw new UserError('Your session has ended. Please sign in again.');
+  var user = findRow_('Users', 'id', parts[0]);
+  if (!user || user.status === 'blocked' || String(Number(user.ver) || 1) !== parts[1]) throw new UserError('Please sign in again.');
   return user;
+}
+
+function sign_(s) {
+  var bytes = Utilities.computeHmacSha256Signature(s, secret_('SECRET'));
+  return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, '').slice(0, 32);
+}
+
+function secret_(name) {
+  var p = PropertiesService.getScriptProperties();
+  var v = p.getProperty(name);
+  if (!v) { v = Utilities.getUuid() + Utilities.getUuid(); p.setProperty(name, v); }
+  return v;
 }
 
 function admin_(b) {
@@ -381,12 +404,6 @@ function updateRow_(name, col, value, patch) {
   return false;
 }
 
-function deleteRows_(name, col, value) {
-  var sh = sheet_(name);
-  var all = rows_(name);
-  for (var i = all.length - 1; i >= 0; i--) if (all[i][col] === String(value)) sh.deleteRow(i + 2);
-}
-
 function withLock_(fn) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -400,8 +417,7 @@ function json_(obj) {
 }
 
 function hash_(s) {
-  var salt = PropertiesService.getScriptProperties().getProperty('SALT');
-  if (!salt) { salt = Utilities.getUuid(); PropertiesService.getScriptProperties().setProperty('SALT', salt); }
+  var salt = secret_('SALT');
   var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + s, Utilities.Charset.UTF_8);
   return bytes.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join('');
 }
@@ -411,7 +427,7 @@ function secureRandom_() {
   return parseInt(hex, 16) / Math.pow(16, 12);
 }
 
-function id_(prefix) { return prefix + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toUpperCase(); }
+function id_(prefix) { return prefix + Utilities.getUuid().replace(/-/g, '').slice(0, 7).toUpperCase(); }
 
 function publicId_() {
   var letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -423,4 +439,5 @@ function publicId_() {
   return id_('S');
 }
 
-function now_() { return new Date().toISOString(); }
+/** Short but readable timestamp, e.g. 2026-12-13 16:40 (UTC). */
+function now_() { return new Date().toISOString().slice(0, 16).replace('T', ' '); }
