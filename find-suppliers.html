@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find suppliers | Cauce Partners</title>
+<meta name="description" content="Cauce Partners connects mines, municipalities, developers and businesses in Latin America with vetted suppliers of water treatment, equipment and industrial services.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="directory.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="top">
+<header style="background: #FFFFFF; border-bottom: 1px solid #DCE3E1">
+<nav aria-label="Main" style="max-width: 1200px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="index.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #12232B">
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0B5563"></rect><path d="M6 19c3.3-3.5 6.7-3.5 10 0s6.7 3.5 10 0M6 13c3.3-3.5 6.7-3.5 10 0s6.7 3.5 10 0" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"></path></svg>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px">Cauce Partners</span>
+</a>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 22px; font-size: 15px; font-weight: 500">
+<a href="services.html" style="text-decoration: none">Services</a>
+<a href="how-it-works.html" style="text-decoration: none">How it works</a>
+<a href="markets.html" style="text-decoration: none">Markets</a>
+<a href="find-suppliers.html" aria-current="page" style="text-decoration: underline; text-underline-offset: 6px; font-weight: 700">Find suppliers</a>
+<a href="for-suppliers.html" style="text-decoration: none">For suppliers</a>
+<a href="contact.html" style="text-decoration: none; background: #0B5563; color: #FFFFFF; padding: 12px 18px; border-radius: 8px">Contact us</a>
+</div>
+</nav>
+</header>
+<main id="main">
+<section style="background: #0B2E36; color: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 24px 64px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8FD3D9">Find suppliers</p>
+<h1 style="margin: 0; font-size: 46px; line-height: 1.1; max-width: 860px">Browse the suppliers we source, by what you need and where.</h1>
+<p style="margin: 0; font-size: 19px; color: #D4E4E6; max-width: 780px">Filter by service and country to see what we can find for you. Tell us which ones you need, and after a short intake we introduce you to specific, vetted companies.</p>
+</div>
+</section>
+
+<section aria-labelledby="filters-h" style="max-width: 1200px; margin: 0 auto; padding: 48px 24px 0">
+<h2 id="filters-h" style="margin: 0 0 14px; font-size: 18px">Service</h2>
+<div id="cat-filters" role="group" aria-label="Filter by service" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px"></div>
+<h2 style="margin: 0 0 14px; font-size: 18px">Country</h2>
+<div id="country-filters" role="group" aria-label="Filter by country" style="display: flex; flex-wrap: wrap; gap: 10px"></div>
+<p id="count" aria-live="polite" style="margin: 28px 0 0; color: #3D5058; font-size: 15px"></p>
+</section>
+
+<section aria-label="Supplier types" style="max-width: 1200px; margin: 0 auto; padding: 20px 24px 72px">
+<div id="results" style="display: flex; flex-wrap: wrap; gap: 20px"></div>
+<div id="empty" hidden style="background: #FFFFFF; border-radius: 14px; padding: 32px; text-align: center">
+<h3 style="margin: 0 0 6px; font-size: 20px">Nothing listed for that combination yet</h3>
+<p style="margin: 0 0 16px; color: #3D5058">We may still be able to find it. Tell us what you need.</p>
+<button type="button" id="reset" style="background: #0B5563; color: #FFFFFF; border: 0; border-radius: 8px; padding: 13px 20px; font-size: 15px; font-weight: 600">Clear filters</button>
+</div>
+<noscript><p>Turn on JavaScript to filter the list, or <a href="contact.html">contact us</a> with what you need.</p></noscript>
+</section>
+<section style="background: #E6EFED">
+<div style="max-width: 1200px; margin: 0 auto; padding: 56px 24px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<div style="flex: 1 1 320px; min-width: 0"><h3 style="margin: 0 0 6px; font-size: 19px">Why no company names?</h3><p style="margin: 0; color: #3D5058">We match each request to the right company and check it first. Names are shared under a simple agreement that protects buyers and suppliers alike.</p></div>
+<div style="flex: 1 1 320px; min-width: 0"><h3 style="margin: 0 0 6px; font-size: 19px">Don't see what you need?</h3><p style="margin: 0; color: #3D5058">This list shows what we source most often. <a href="contact.html">Ask us</a> about anything else.</p></div>
+<div style="flex: 1 1 320px; min-width: 0"><h3 style="margin: 0 0 6px; font-size: 19px">Are you a supplier?</h3><p style="margin: 0; color: #3D5058"><a href="for-suppliers.html">Become a supplier partner</a> and reach buyers in these markets.</p></div>
+</div>
+</section>
+</main>
+<footer style="background: #071F25; color: #A9C2C6; font-size: 14px">
+<div style="max-width: 1200px; margin: 0 auto; padding: 32px 24px; display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: center">
+<p style="margin: 0">© 2026 Cauce Partners · [LEGAL COMPANY NAME AND COUNTRY]</p>
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<a href="index.html" style="color: #D4E4E6">Home</a>
+<a href="services.html" style="color: #D4E4E6">Services</a>
+<a href="how-it-works.html" style="color: #D4E4E6">How it works</a>
+<a href="markets.html" style="color: #D4E4E6">Markets</a>
+<a href="find-suppliers.html" style="color: #D4E4E6">Find suppliers</a>
+<a href="for-suppliers.html" style="color: #D4E4E6">For suppliers</a>
+<a href="contact.html" style="color: #D4E4E6">Contact</a>
+</div>
+</div>
+</footer>
+</div>
+</body>
+</html>
