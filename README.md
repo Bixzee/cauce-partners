@@ -22,6 +22,26 @@ Plain HTML and CSS, no build step. Shared styles are in `styles.css`.
 2. Under **Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
 3. The site appears at `https://<your-username>.github.io/cauce-partners/` within a minute or two.
 
+## Accounts (Google Sheets backend)
+
+Buyers and suppliers can create accounts, sign in with an emailed 6-digit code (no passwords), and:
+
+- **Suppliers** create a profile. After you approve it, it appears anonymously ("Supplier W78") on Find suppliers. Emails, phone numbers and links are stripped automatically.
+- **Buyers** post requests, track their status, and ask for introductions to listed suppliers.
+- **You (admin)** approve profiles, update request and introduction status, and block accounts at `admin.html`. You get an email for every sign-up, request and introduction.
+
+Data lives in a private Google Sheet. Visitors never see the sheet; they only talk to the Apps Script in `backend/Code.gs`.
+
+### Switching it on
+
+1. Create a blank Google Sheet (any name).
+2. In the sheet: **Extensions → Apps Script**. Delete the sample code, paste all of `backend/Code.gs`, and save.
+3. Click **Deploy → New deployment → Web app**. Set **Execute as: Me** and **Who has access: Anyone**. Deploy and approve the permissions Google asks for.
+4. Copy the **Web app URL** (ends in `/exec`) and paste it into `config.js`.
+5. On the site, create an account with the same Google email that owns the sheet. That account is automatically the admin.
+
+Limits of the free Google account: about 100 emails a day from Apps Script, which covers sign-in codes and notifications for a small site.
+
 ## Still to fill in
 
 Search the files for these placeholders and replace them:
