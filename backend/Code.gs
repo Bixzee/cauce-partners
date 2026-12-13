@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc */
 /**
  * Cauce Partners accounts backend (Google Apps Script + Google Sheets).
  *
